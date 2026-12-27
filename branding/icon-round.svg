@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" role="img" aria-label="Coder">
+<title>Coder — marked code document</title>
+<circle cx="54" cy="54" r="36" fill="#1D2A4A"/>
+<path fill="#F7F8FD" d="M37 28 L62 28 L74 40 L74 77 Q74 80 71 80 L37 80 Q34 80 34 77 L34 31 Q34 28 37 28 Z"/>
+<path fill="#CCD6ED" d="M62 29 L73 40 L65 40 Q62 40 62 37 Z"/>
+<path fill="#72AEFF" d="M40 28 L48 28 L48 40 L44 37 L40 40 Z"/>
+<path fill="#A9B5D0" d="M41 67 L67 67 L67 70 L41 70 Z"/>
+<path fill="#A9B5D0" d="M41 73 L59 73 L59 76 L41 76 Z"/>
+<path fill="#1D2A4A" d="M46 44 L49 47 L44 52 L49 57 L46 60 L38 52 Z M62 44 L59 47 L64 52 L59 57 L62 60 L70 52 Z"/>
+<path fill="#2877E6" d="M56 44 L60 45 L52 61 L48 60 Z"/>
+</svg>
