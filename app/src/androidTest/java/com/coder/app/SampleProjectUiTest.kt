@@ -206,6 +206,22 @@ class SampleProjectUiTest {
         composeRule.onNodeWithText("Program.cs").assertIsDisplayed()
     }
 
+    @Test
+    fun readerMoreMenuExposesFileShareAction() {
+        openSampleProject()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("project-list").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("project-list").performScrollToNode(hasText("Program.cs"))
+        composeRule.onNodeWithText("Program.cs").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("C#", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithContentDescription("更多").performClick()
+        composeRule.onNodeWithTag("share-document").assertIsDisplayed()
+    }
+
     private fun findCodeEditor(view: View): CodeEditor? {
         if (view is CodeEditor) return view
         if (view !is ViewGroup) return null

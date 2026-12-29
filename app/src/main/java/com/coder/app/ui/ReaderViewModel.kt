@@ -202,7 +202,10 @@ data class ReaderOperationState(
 /** 可重试操作只保存稳定参数，错误页销毁重建后仍能恢复原动作。 @author long */
 sealed interface ReaderRetryAction {
     data class OpenUri(val uri: Uri) : ReaderRetryAction
-    data class OpenTree(val uri: Uri) : ReaderRetryAction
+    data class OpenTree(
+        val uri: Uri,
+        val restoreLastDocument: Boolean = true,
+    ) : ReaderRetryAction
     data class ImportZip(val uri: Uri) : ReaderRetryAction
     data class OpenRecent(val project: RecentProjectRecord) : ReaderRetryAction
     data class OpenEntry(val entry: SourceEntry) : ReaderRetryAction
@@ -444,12 +447,16 @@ class ReaderViewModel @JvmOverloads constructor(
         openDocumentWithStoredPosition(repository.openUri(uri))
     }
 
-    fun openSafTree(uri: Uri) = launchBusy(ReaderRetryAction.OpenTree(uri)) {
+    fun openSafTree(
+        uri: Uri,
+        restoreLastDocument: Boolean = true,
+    ) = launchBusy(ReaderRetryAction.OpenTree(uri, restoreLastDocument)) {
         val title = repository.rootTitle(uri)
         openProjectRoot(
             root = EntryLocation.Saf(uri),
             title = title,
             recent = RecentProjectRecord("saf", title, uri.toString()),
+            restoreLastDocument = restoreLastDocument,
         )
     }
 
@@ -2019,7 +2026,7 @@ class ReaderViewModel @JvmOverloads constructor(
         }
         when (action) {
             is ReaderRetryAction.OpenUri -> openUri(action.uri)
-            is ReaderRetryAction.OpenTree -> openSafTree(action.uri)
+            is ReaderRetryAction.OpenTree -> openSafTree(action.uri, action.restoreLastDocument)
             is ReaderRetryAction.ImportZip -> importZip(action.uri)
             is ReaderRetryAction.OpenRecent -> openRecentProject(action.project)
             is ReaderRetryAction.OpenEntry -> openEntry(action.entry)
@@ -2162,6 +2169,7 @@ class ReaderViewModel @JvmOverloads constructor(
         root: EntryLocation,
         title: String,
         recent: RecentProjectRecord?,
+        restoreLastDocument: Boolean = true,
     ) {
         val index = buildProjectIndex(root)
         val canCreateFile = repository.canCreateFile(root)
@@ -2197,7 +2205,7 @@ class ReaderViewModel @JvmOverloads constructor(
                 message = null,
             )
         }
-        val lastDocument = if (recent == null) {
+        val lastDocument = if (recent == null || !restoreLastDocument) {
             null
         } else {
             _state.value.readingStates

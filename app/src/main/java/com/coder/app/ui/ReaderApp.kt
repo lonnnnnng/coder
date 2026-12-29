@@ -204,6 +204,7 @@ import com.coder.app.model.ReaderBackground
 import com.coder.app.model.ReaderTheme
 import com.coder.app.model.SourceEntry
 import com.coder.app.model.TextEncoding
+import com.coder.app.share.ReaderDocumentShareActions
 import com.coder.app.share.ReaderFileOpener
 import com.coder.app.share.MarkdownExportActions
 import java.io.File
@@ -283,6 +284,7 @@ fun ReaderApp(viewModel: ReaderViewModel) {
                     viewModel.reportMessage("系统未提供该目录的持久读写权限，默认目录没有更改")
                 }
             } else {
+                val shouldOpenForCreate = pendingCreateFileAfterFolder
                 if (pendingCreateFileAfterFolder) {
                     pendingCreateFileAfterFolder = false
                     pendingCreateDirectoryUri = uri.toString()
@@ -294,7 +296,8 @@ fun ReaderApp(viewModel: ReaderViewModel) {
                         viewModel.reportMessage("当前目录仅本次可用，系统未提供持久读写权限")
                     }
                 }
-                viewModel.openSafTree(uri)
+                // 新增文件只需要索引目录并显示创建对话框，不能恢复该目录上次阅读的文件。 @author long
+                viewModel.openSafTree(uri, restoreLastDocument = !shouldOpenForCreate)
             }
         }
     }
@@ -429,7 +432,8 @@ fun ReaderApp(viewModel: ReaderViewModel) {
                                 } else if (defaultDirectoryUri != null && hasPersistedReadWriteAccess(context, defaultDirectoryUri)) {
                                     pendingCreateDirectoryUri = defaultDirectoryUri.toString()
                                     pendingCreateUsesDefaultDirectory = true
-                                    viewModel.openSafTree(defaultDirectoryUri)
+                                    // 默认目录用于创建时保持在目录页，避免自动恢复旧文件抢走新增文件流程。 @author long
+                                    viewModel.openSafTree(defaultDirectoryUri, restoreLastDocument = false)
                                 } else {
                                     if (defaultDirectoryUri != null) {
                                         viewModel.clearDefaultNewFileDirectory("原新增文件目录授权已失效，请重新选择")
@@ -531,6 +535,15 @@ fun ReaderApp(viewModel: ReaderViewModel) {
                             onLocateCurrentFile = viewModel::locateCurrentFileInProject,
                             onCopyFullPath = copyFullPath,
                             onReportMessage = viewModel::reportMessage,
+                            onShareDocument = { document, currentText, includeCurrentText ->
+                                ReaderDocumentShareActions.share(
+                                    context = context,
+                                    document = document,
+                                    currentText = currentText,
+                                    includeCurrentText = includeCurrentText,
+                                    onResult = viewModel::reportMessage,
+                                )
+                            },
                             onExportDocumentCopy = { documentId, documentName ->
                                 pendingDocumentExportId = documentId
                                 runCatching { createDocumentCopy.launch(documentName) }
@@ -2767,6 +2780,7 @@ private fun ReaderScreen(
     onLocateCurrentFile: () -> Unit,
     onCopyFullPath: (String) -> Unit,
     onReportMessage: (String) -> Unit,
+    onShareDocument: (OpenDocument, String, Boolean) -> Unit,
     onExportDocumentCopy: (String, String) -> Unit,
     onExportHtml: (String, String) -> Unit,
 ) {
@@ -2921,6 +2935,16 @@ private fun ReaderScreen(
                                 onClick = { menuExpanded = false; onCopyFullPath(document.location.stableId) },
                                 contentPadding = PaddingValues(horizontal = 12.dp),
                                 modifier = Modifier.heightIn(min = ReaderDimens.iconTouchTarget).testTag("copy-full-path"),
+                            )
+                            DropdownMenuItem(
+                                text = { Text("分享文件") },
+                                leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onShareDocument(document, state.draftText, state.dirty)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier.heightIn(min = ReaderDimens.iconTouchTarget).testTag("share-document"),
                             )
                             DocumentCopyExportMenuItem(document) {
                                 menuExpanded = false

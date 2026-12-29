@@ -19,10 +19,10 @@ Android 原生源码与 Markdown 阅读器，支持项目浏览、搜索定位�
 
 ## 下载与安装
 
-当前版本：**[Coder v1.0.2](https://github.com/lonnnnnng/coder/releases/tag/v1.0.2)**。
+当前版本：**[Coder v1.0.3](https://github.com/lonnnnnng/coder/releases/tag/v1.0.3)**。
 
-- [Coder-v1.0.2-arm64-v8a.apk](https://github.com/lonnnnnng/coder/releases/download/v1.0.2/Coder-v1.0.2-arm64-v8a.apk)
-- [SHA256SUMS](https://github.com/lonnnnnng/coder/releases/download/v1.0.2/SHA256SUMS)
+- [Coder-v1.0.3-arm64-v8a.apk](https://github.com/lonnnnnng/coder/releases/download/v1.0.3/Coder-v1.0.3-arm64-v8a.apk)
+- [SHA256SUMS](https://github.com/lonnnnnng/coder/releases/download/v1.0.3/SHA256SUMS)
 
 要求 Android 7.0/API 24 以上与 **arm64-v8a** 处理器。正式应用 ID 为 `com.coder.app`，应用名称统一为 **Coder**。
 
@@ -57,6 +57,7 @@ Coder 使用中性分层界面和代码文档图标，首页直接突出文件�
 - 撤销/重做、查找替换与正则捕获组替换。
 - 自动缩进、括号和引号补全、2/4/8 Tab 宽度、空格或 Tab 缩进。
 - 当前行选择、删除、复制、剪切、粘贴、缩进与反缩进。
+- 查看或编辑文件时，可以从右上角菜单分享当前文件，未保存修改会按编辑器中的最新内容生成附件。
 - 草稿在后台按顺序持久化；关闭前仍未落盘的修改会补写。
 - 原文件被外部修改时，先选择保留文件内容或恢复草稿。
 - 本地保存使用原子替换，SAF 写入失败会尝试恢复原始内容。

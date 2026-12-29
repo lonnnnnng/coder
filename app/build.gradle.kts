@@ -13,8 +13,8 @@ android {
         applicationId = "com.coder.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
 
         // 正式发行只面向 arm64 设备，调试与发行使用同一 ABI 范围，避免验收与最终安装包不一致。 @author long
         ndk {
