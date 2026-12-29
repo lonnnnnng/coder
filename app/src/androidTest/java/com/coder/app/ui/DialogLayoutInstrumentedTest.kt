@@ -325,6 +325,7 @@ class DialogLayoutInstrumentedTest {
         composeRule.onNodeWithTag("create-file-type").performTextInput("kt")
 
         composeRule.onNodeWithTag("create-file-type").assertTextContains("kt")
+        composeRule.onNodeWithTag("create-file-type-options").assertIsDisplayed()
         composeRule.onAllNodesWithText("Kotlin").assertCountEquals(1)
     }
 
@@ -342,6 +343,7 @@ class DialogLayoutInstrumentedTest {
 
         composeRule.onNodeWithTag("create-file-type").performClick()
         composeRule.onNodeWithTag("create-file-type").performTextInput("kt")
+        composeRule.onNodeWithTag("create-file-type-options").assertIsDisplayed()
         composeRule.onAllNodesWithText("Kotlin").assertCountEquals(1)
         composeRule.onAllNodesWithText("Python").assertCountEquals(0)
         composeRule.onNodeWithTag("create-file-type").performTextClearance()

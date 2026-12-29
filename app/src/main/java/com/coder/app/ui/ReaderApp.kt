@@ -4569,12 +4569,13 @@ internal fun CreateFileDialog(
     var typeSearchQuery by rememberSaveable { mutableStateOf("") }
     val typeSearchFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val filteredTemplates = remember(typeSearchQuery) {
         NewFileTemplate.options.filter { it.matchesSearch(typeSearchQuery) }
     }
     LaunchedEffect(typeMenuExpanded) {
         if (typeMenuExpanded) {
-            // 类型菜单的独立弹层可能让部分输入法收起键盘后丢失焦点，重开搜索时显式恢复输入能力。 @author long
+            // 类型候选留在对话框内容树内，避免小屏输入法调整窗口时独立 Popup 与键盘争夺焦点。 @author long
             typeSearchFocusRequester.requestFocus()
             keyboardController?.show()
         }
@@ -4622,43 +4623,70 @@ internal fun CreateFileDialog(
                 title = "选择文件类型",
                 summary = "决定扩展名、语法高亮和初始模板",
             )
-            ExposedDropdownMenuBox(
-                expanded = typeMenuExpanded,
-                onExpandedChange = { expanded ->
-                    typeMenuExpanded = expanded
-                    if (!expanded) typeSearchQuery = ""
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            if (typeMenuExpanded) {
                 OutlinedTextField(
-                    value = if (typeMenuExpanded) typeSearchQuery else selectedTemplate.displayName,
-                    onValueChange = { value ->
-                        typeSearchQuery = value
-                        typeMenuExpanded = true
-                    },
+                    value = typeSearchQuery,
+                    onValueChange = { typeSearchQuery = it },
                     singleLine = true,
-                    label = { Text(if (typeMenuExpanded) "搜索文件类型" else "文件类型") },
+                    label = { Text("搜索文件类型") },
                     placeholder = { Text("名称、扩展名或分类") },
                     supportingText = { Text("将生成：${selectedTemplate.defaultName}") },
-                    leadingIcon = { Icon(if (typeMenuExpanded) Icons.Outlined.Search else Icons.Outlined.Code, contentDescription = null) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeMenuExpanded) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = true) },
                     shape = MaterialTheme.shapes.medium,
                     colors = readerOverlayTextFieldColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = ReaderDimens.dialogFieldMinHeight)
                         .focusRequester(typeSearchFocusRequester)
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                         .testTag("create-file-type"),
                 )
-                ExposedDropdownMenu(
-                    expanded = typeMenuExpanded,
-                    onDismissRequest = { typeMenuExpanded = false },
-                    modifier = Modifier.readerMenuSurface().heightIn(max = 380.dp),
+            } else {
+                Surface(
+                    onClick = {
+                        typeSearchQuery = ""
+                        typeMenuExpanded = true
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("create-file-type"),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("文件类型", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(selectedTemplate.displayName, style = MaterialTheme.typography.bodyLarge)
+                            }
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = false)
+                        }
+                        Text(
+                            "将生成：${selectedTemplate.defaultName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 32.dp, top = 2.dp),
+                        )
+                    }
+                }
+            }
+            if (typeMenuExpanded) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .testTag("create-file-type-options"),
                 ) {
                     Column(
                         modifier = Modifier
-                            .heightIn(max = 380.dp)
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
                             .verticalScroll(rememberScrollState()),
                     ) {
                         if (filteredTemplates.isEmpty()) {
@@ -4694,6 +4722,8 @@ internal fun CreateFileDialog(
                                     onClick = {
                                         typeMenuExpanded = false
                                         typeSearchQuery = ""
+                                        // 选定类型后结束搜索输入，让下一次点击搜索框能重新触发焦点和键盘。 @author long
+                                        focusManager.clearFocus(force = true)
                                         selectedTemplate = option
                                         val current = name.text.trim()
                                         val nextName = if (!nameTouched || current.isBlank()) {
@@ -4711,89 +4741,90 @@ internal fun CreateFileDialog(
                         }
                     }
                 }
-            }
-            CreateFileStepHeader(
-                step = "2",
-                title = "确认文件名",
-            )
-            OutlinedTextField(
-                value = name,
-                onValueChange = { value ->
-                    // 首次编辑默认文件名时兼容不同输入法的插入策略，避免把新文本拼接到 README.md 前后。 @author long
-                    val defaultName = selectedTemplate.defaultName
-                    val nextText = if (!nameTouched && name.text == defaultName) {
-                        when {
-                            value.text.startsWith(defaultName) -> value.text.removePrefix(defaultName)
-                            value.text.endsWith(defaultName) -> value.text.removeSuffix(defaultName)
-                            else -> value.text
+            } else {
+                CreateFileStepHeader(
+                    step = "2",
+                    title = "确认文件名",
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { value ->
+                        // 首次编辑默认文件名时兼容不同输入法的插入策略，避免把新文本拼接到 README.md 前后。 @author long
+                        val defaultName = selectedTemplate.defaultName
+                        val nextText = if (!nameTouched && name.text == defaultName) {
+                            when {
+                                value.text.startsWith(defaultName) -> value.text.removePrefix(defaultName)
+                                value.text.endsWith(defaultName) -> value.text.removeSuffix(defaultName)
+                                else -> value.text
+                            }
+                        } else {
+                            value.text
                         }
-                    } else {
-                        value.text
-                    }
-                    nameTouched = true
-                    name = value.copy(text = nextText, selection = TextRange(nextText.length))
-                },
-                label = { Text("文件名") },
-                placeholder = { Text(selectedTemplate.defaultName) },
-                supportingText = {
-                    Text(validationError ?: "最终文件名：$completedName")
-                },
-                isError = validationError != null,
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                colors = readerOverlayTextFieldColors(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (validName) onCreate(completedName, selectedTemplate)
-                }),
-                leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ReaderDimens.dialogFieldMinHeight)
-                    .onFocusChanged { focusState ->
-                        if (focusState.isFocused && !nameTouched && name.text.isNotBlank()) {
-                            name = name.copy(selection = TextRange(0, name.text.length))
+                        nameTouched = true
+                        name = value.copy(text = nextText, selection = TextRange(nextText.length))
+                    },
+                    label = { Text("文件名") },
+                    placeholder = { Text(selectedTemplate.defaultName) },
+                    supportingText = {
+                        Text(validationError ?: "最终文件名：$completedName")
+                    },
+                    isError = validationError != null,
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = readerOverlayTextFieldColors(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (validName) onCreate(completedName, selectedTemplate)
+                    }),
+                    leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = ReaderDimens.dialogFieldMinHeight)
+                        .onFocusChanged { focusState ->
+                            if (focusState.isFocused && !nameTouched && name.text.isNotBlank()) {
+                                name = name.copy(selection = TextRange(0, name.text.length))
+                            }
                         }
-                    }
-                    .testTag("create-file-name"),
-            )
-            CreateFileStepHeader(
-                step = "3",
-                title = "模板预览",
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth().testTag("create-file-template-preview"),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                        .testTag("create-file-name"),
+                )
+                CreateFileStepHeader(
+                    step = "3",
+                    title = "模板预览",
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth().testTag("create-file-template-preview"),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                completedName.ifBlank { selectedTemplate.defaultName },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                selectedTemplate.fileType.displayName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp),
+                            )
+                        }
                         Text(
-                            completedName.ifBlank { selectedTemplate.defaultName },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            selectedTemplate.fileType.displayName,
-                            style = MaterialTheme.typography.labelSmall,
+                            selectedTemplate.content.ifBlank { "（纯文本文件，正文为空）" },
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 12.dp),
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Text(
-                        selectedTemplate.content.ifBlank { "（纯文本文件，正文为空）" },
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }
