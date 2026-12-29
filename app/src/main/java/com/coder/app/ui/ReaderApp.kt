@@ -4567,8 +4567,17 @@ internal fun CreateFileDialog(
     var nameTouched by remember { mutableStateOf(false) }
     var typeMenuExpanded by remember { mutableStateOf(false) }
     var typeSearchQuery by rememberSaveable { mutableStateOf("") }
+    val typeSearchFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val filteredTemplates = remember(typeSearchQuery) {
         NewFileTemplate.options.filter { it.matchesSearch(typeSearchQuery) }
+    }
+    LaunchedEffect(typeMenuExpanded) {
+        if (typeMenuExpanded) {
+            // 类型菜单的独立弹层可能让部分输入法收起键盘后丢失焦点，重开搜索时显式恢复输入能力。 @author long
+            typeSearchFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
     val normalizedName = name.text.trim()
     val completedName = if (normalizedName.isBlank()) {
@@ -4638,6 +4647,7 @@ internal fun CreateFileDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = ReaderDimens.dialogFieldMinHeight)
+                        .focusRequester(typeSearchFocusRequester)
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                         .testTag("create-file-type"),
                 )

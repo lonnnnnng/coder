@@ -19,16 +19,16 @@ Android 原生源码与 Markdown 阅读器，支持项目浏览、搜索定位�
 
 ## 下载与安装
 
-当前版本：**[Coder v1.0.0](https://github.com/lonnnnnng/coder/releases/tag/v1.0.0)**。
+当前版本：**[Coder v1.0.1](https://github.com/lonnnnnng/coder/releases/tag/v1.0.1)**。
 
-- [Coder-v1.0.0-arm64-v8a.apk](https://github.com/lonnnnnng/coder/releases/download/v1.0.0/Coder-v1.0.0-arm64-v8a.apk)
-- [SHA256SUMS](https://github.com/lonnnnnng/coder/releases/download/v1.0.0/SHA256SUMS)
+- [Coder-v1.0.1-arm64-v8a.apk](https://github.com/lonnnnnng/coder/releases/download/v1.0.1/Coder-v1.0.1-arm64-v8a.apk)
+- [SHA256SUMS](https://github.com/lonnnnnng/coder/releases/download/v1.0.1/SHA256SUMS)
 
 要求 Android 7.0/API 24 以上与 **arm64-v8a** 处理器。正式应用 ID 为 `com.coder.app`，应用名称统一为 **Coder**。
 
 ## 阅读体验
 
-1.0.0 使用中性分层界面和代码文档图标，首页直接突出文件与项目入口。[查看更新日志](CHANGELOG.md)。
+Coder 使用中性分层界面和代码文档图标，首页直接突出文件与项目入口。[查看更新日志](CHANGELOG.md)。
 
 <table>
   <tr>

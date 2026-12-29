@@ -307,6 +307,28 @@ class DialogLayoutInstrumentedTest {
     }
 
     @Test
+    fun createFileTypeSearchCanBeReopenedAfterSelectingType() {
+        composeRule.setContent {
+            MaterialTheme(
+                colorScheme = appColorScheme(ReaderTheme.HIGH_CONTRAST_LIGHT, AppColorPalette.EMERALD),
+                typography = ReaderTypography,
+                shapes = ReaderShapes,
+            ) {
+                CreateFileDialog(onDismiss = {}, onCreate = { _, _ -> })
+            }
+        }
+
+        composeRule.onNodeWithTag("create-file-type").performClick()
+        composeRule.onNodeWithTag("create-file-type").performTextInput("py")
+        composeRule.onNodeWithTag("create-file-type-option-python").performScrollTo().performClick()
+        composeRule.onNodeWithTag("create-file-type").performClick()
+        composeRule.onNodeWithTag("create-file-type").performTextInput("kt")
+
+        composeRule.onNodeWithTag("create-file-type").assertTextContains("kt")
+        composeRule.onAllNodesWithText("Kotlin").assertCountEquals(1)
+    }
+
+    @Test
     fun createFileTypeMenuFiltersByFuzzyExtension() {
         composeRule.setContent {
             MaterialTheme(
